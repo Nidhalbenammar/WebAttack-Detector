@@ -11,35 +11,45 @@ from sklearn.pipeline import make_pipeline
 
 MONGO_URI = "mongodb://localhost:27017"
 MONGO_DB = "attacks"
-MONGO_COLLECTION = "webattack_dataset_1000"
+MONGO_COLLECTION = "webattack_dataset_5000_v2"
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Train a payload attack-type classifier.")
+    parser = argparse.ArgumentParser(
+        description="Train a payload attack classifier with attack subtypes."
+    )
+    parser.add_argument(
+        "--collection",
+        default=MONGO_COLLECTION,
+        help=f"MongoDB collection to use (default: {MONGO_COLLECTION})",
+    )
     parser.add_argument(
         "--interactive",
         action="store_true",
-        help="enter payloads after training and get predicted attack types",
+        help="enter payloads after training and get predicted attack types/subtypes",
     )
     args = parser.parse_args()
 
     with MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000) as client:
         documents = list(
-            client[MONGO_DB][MONGO_COLLECTION].find(
-                {}, {"payload": 1, "attack_type": 1}
+            client[MONGO_DB][args.collection].find(
+                {}, {"payload": 1, "attack_type": 1, "sub_attack_type": 1}
             )
         )
 
     if not documents:
         raise ValueError(
-            f"No documents found in {MONGO_DB}.{MONGO_COLLECTION}."
+            f"No documents found in {MONGO_DB}.{args.collection}."
         )
 
     payloads = []
-    attack_types = []
+    labels = []
+    attack_counts = Counter()
+    subtype_counts = Counter()
     for document in documents:
         payload = document.get("payload")
         attack_type = document.get("attack_type")
+        sub_attack_type = document.get("sub_attack_type")
         if not isinstance(payload, str) or not payload.strip():
             raise ValueError(
                 f"Document {document.get('_id')} has no non-empty string payload."
@@ -48,22 +58,30 @@ def main():
             raise ValueError(
                 f"Document {document.get('_id')} has no non-empty attack_type."
             )
+        if not isinstance(sub_attack_type, str) or not sub_attack_type.strip():
+            raise ValueError(
+                f"Document {document.get('_id')} has no non-empty sub_attack_type."
+            )
         payloads.append(payload)
-        attack_types.append(attack_type.strip().upper())
+        attack_type = attack_type.strip().upper()
+        sub_attack_type = sub_attack_type.strip().upper()
+        labels.append(f"{attack_type}/{sub_attack_type}")
+        attack_counts[attack_type] += 1
+        subtype_counts[sub_attack_type] += 1
 
-    type_counts = Counter(attack_types)
-    if len(type_counts) < 2:
+    label_counts = Counter(labels)
+    if len(label_counts) < 2:
         raise ValueError(
-            "Need at least two different attack_type values to train a classifier."
+            "Need at least two different attack/subtype combinations to train a classifier."
         )
-    if len(payloads) < 5 or min(type_counts.values()) < 2:
+    if len(payloads) < 5 or min(label_counts.values()) < 2:
         raise ValueError(
-            "Need at least five documents and two examples of each attack_type "
+            "Need at least five documents and two examples of each attack/subtype "
             "to create a stratified train/test split."
         )
 
     x_train, x_test, y_train, y_test = train_test_split(
-        payloads, attack_types, test_size=0.25, random_state=42, stratify=attack_types
+        payloads, labels, test_size=0.25, random_state=42, stratify=labels
     )
 
     model = make_pipeline(
@@ -73,9 +91,11 @@ def main():
     model.fit(x_train, y_train)
 
     predictions = model.predict(x_test)
-    classes = sorted(type_counts)
-    print(f"Loaded {len(payloads)} MongoDB documents.")
-    print(f"Attack types: {dict(sorted(type_counts.items()))}")
+    classes = sorted(label_counts)
+    print(f"Loaded {len(payloads)} MongoDB documents from {MONGO_DB}.{args.collection}.")
+    print(f"Attack types: {dict(sorted(attack_counts.items()))}")
+    print(f"Attack subtypes: {dict(sorted(subtype_counts.items()))}")
+    print(f"Attack/subtype classes: {dict(sorted(label_counts.items()))}")
     print(f"Holdout accuracy: {accuracy_score(y_test, predictions):.3f}")
     print(
         classification_report(
@@ -102,7 +122,7 @@ def main():
     if args.interactive:
         print(
             "\nEnter a payload to classify (type 'quit' to stop). "
-            "This model predicts an attack type; it does not detect benign input."
+            "Predictions include the attack type and subtype."
         )
         while True:
             try:
@@ -112,7 +132,12 @@ def main():
             if payload.strip().lower() in {"quit", "exit"}:
                 break
             if payload.strip():
-                print(f"Predicted attack type: {model.predict([payload])[0]}")
+                predicted = model.predict([payload])[0]
+                attack_type, sub_attack_type = predicted.split("/", 1)
+                print(
+                    f"Predicted attack: {attack_type} "
+                    f"(subtype: {sub_attack_type})"
+                )
 
 
 if __name__ == "__main__":
