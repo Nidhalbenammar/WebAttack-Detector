@@ -263,7 +263,7 @@ def index():
             ).mappings()
         posts = [dict(row) for row in rows]
 
-    return render_template("index.html", posts=posts, query=query)
+    return render_template("target/index.html", posts=posts, query=query)
 
 
 @app.route("/post/<slug>", methods=["GET", "POST"])
@@ -283,7 +283,7 @@ def post_detail(slug):
         ).mappings().first()
 
         if post is None:
-            return render_template("404.html"), 404
+            return render_template("target/404.html"), 404
 
         if request.method == "POST":
             author_name = request.form.get("name", "").strip()
@@ -321,7 +321,7 @@ def post_detail(slug):
         comment_rows = [dict(row) for row in comments]
 
     return render_template(
-        "post.html",
+        "target/post.html",
         post=dict(post),
         comments=comment_rows,
     )
@@ -351,7 +351,7 @@ def login():
             return redirect(url_for("index"))
         message = "Invalid username or password."
 
-    return render_template("login.html", message=message)
+    return render_template("target/login.html", message=message)
 
 
 @app.route("/register", methods=["GET", "POST"])
@@ -386,7 +386,7 @@ def register():
                 message = "That username or email is already in use."
         else:
             message = "All fields are required."
-    return render_template("register.html", message=message)
+    return render_template("target/register.html", message=message)
 
 
 @app.route("/logout")
@@ -397,12 +397,12 @@ def logout():
 
 @app.route("/about")
 def about():
-    return render_template("about.html")
+    return render_template("target/about.html")
 
 
 @app.route("/dashboard")
 def dashboard():
-    return render_template("dashboard.html")
+    return render_template("dashboard/dashboard.html")
 
 
 @app.route("/api/dashboard")
