@@ -26,7 +26,7 @@ The V2 dataset includes BENIGN, XSS, and SQL_INJECTION records, with subtype
 labels for SQL and XSS. The holdout score is an initial check against records
 from this dataset, not a measure of real-world performance.
 
-## Run the blog target
+## Run the dynamic blog target
 
 Install the dependencies and start the ordinary blog website:
 
@@ -35,10 +35,32 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Open `http://127.0.0.1:5000`. It contains normal home, article, about,
-search, comment, and login pages.
+Open `http://127.0.0.1:5000`. Users, posts, and comments are loaded from
+`127.0.0.1:3306/blog_target`. The app creates the required tables automatically
+and seeds demo users and posts.
 
-Every submitted search, comment, name, username, or password is analyzed by
-the model. Model results are printed in the Python terminal and saved to
-`attacks.webattack_detections` in MongoDB. The website does not show detection
-information on a dashboard.
+Every input submitted to the Flask target is passed through centralized
+`before_request` traffic capture. Model results are printed in the Python
+terminal and saved to `attacks.webattack_detections` in MongoDB.
+
+For external applications or targets, send captured HTTP field values to the
+generic detection API:
+
+```powershell
+$body = @{
+  source = "external-target"
+  fields = @{
+    username = "' OR '1'='1"
+  }
+} | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:5000/api/traffic" `
+  -ContentType "application/json" -Body $body
+```
+
+Use `/api/detect` for a single payload:
+
+```powershell
+$body = @{payload="<script>alert(1)</script>"; field_name="comment"} | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:5000/api/detect" `
+  -ContentType "application/json" -Body $body
+```

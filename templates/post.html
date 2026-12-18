@@ -4,7 +4,7 @@
 <article class="article">
   <p class="category">{{ post.category }}</p>
   <h1>{{ post.title }}</h1>
-  <p class="meta">By {{ post.author }} · {{ post.date }}</p>
+  <p class="meta">By {{ post.author }} · {{ post.published_at.strftime("%B %d, %Y") }}</p>
   <p class="article-body">{{ post.body }}</p>
 
   <section class="comments">
@@ -18,7 +18,7 @@
     </form>
     {% for comment in comments %}
     <div class="comment">
-      <strong>{{ comment.name }}</strong>
+      <strong>{{ comment.author_name }}</strong>
       <p>{{ comment.body }}</p>
     </div>
     {% endfor %}

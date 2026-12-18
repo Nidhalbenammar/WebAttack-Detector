@@ -11,9 +11,9 @@
   {% for post in posts %}
   <article class="post-card">
     <p class="category">{{ post.category }}</p>
-    <h2><a href="{{ url_for('post', slug=post.slug) }}">{{ post.title }}</a></h2>
+    <h2><a href="{{ url_for('post_detail', slug=post.slug) }}">{{ post.title }}</a></h2>
     <p>{{ post.summary }}</p>
-    <div class="meta">By {{ post.author }} · {{ post.date }}</div>
+    <div class="meta">By {{ post.author }} · {{ post.published_at.strftime("%B %d, %Y") }}</div>
   </article>
   {% else %}
   <p>No stories matched your search.</p>

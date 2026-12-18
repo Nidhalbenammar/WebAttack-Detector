@@ -44,7 +44,13 @@
       <a class="brand" href="{{ url_for('index') }}">The Daily Note</a>
       <a href="{{ url_for('index') }}">Stories</a>
       <a href="{{ url_for('about') }}">About</a>
+      {% if session.get("user_id") %}
+      <span>Hi, {{ session.get("display_name") }}</span>
+      <a href="{{ url_for('logout') }}">Sign out</a>
+      {% else %}
       <a href="{{ url_for('login') }}">Sign in</a>
+      <a href="{{ url_for('register') }}">Register</a>
+      {% endif %}
       <form class="search" action="{{ url_for('index') }}" method="get">
         <input name="q" value="{{ query|default('') }}" aria-label="Search" placeholder="Search">
       </form>
