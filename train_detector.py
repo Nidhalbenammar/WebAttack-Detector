@@ -14,32 +14,17 @@ MONGO_DB = "attacks"
 MONGO_COLLECTION = "webattack_dataset_5000_v2"
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        description="Train a payload attack classifier with attack subtypes."
-    )
-    parser.add_argument(
-        "--collection",
-        default=MONGO_COLLECTION,
-        help=f"MongoDB collection to use (default: {MONGO_COLLECTION})",
-    )
-    parser.add_argument(
-        "--interactive",
-        action="store_true",
-        help="enter payloads after training and get predicted attack types/subtypes",
-    )
-    args = parser.parse_args()
-
+def load_classifier(collection=MONGO_COLLECTION):
     with MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000) as client:
         documents = list(
-            client[MONGO_DB][args.collection].find(
+            client[MONGO_DB][collection].find(
                 {}, {"payload": 1, "attack_type": 1, "sub_attack_type": 1}
             )
         )
 
     if not documents:
         raise ValueError(
-            f"No documents found in {MONGO_DB}.{args.collection}."
+            f"No documents found in {MONGO_DB}.{collection}."
         )
 
     payloads = []
@@ -89,13 +74,72 @@ def main():
         LogisticRegression(max_iter=1000, class_weight="balanced"),
     )
     model.fit(x_train, y_train)
-
     predictions = model.predict(x_test)
-    classes = sorted(label_counts)
+
+    return model, {
+        "payload_count": len(payloads),
+        "attack_counts": dict(sorted(attack_counts.items())),
+        "subtype_counts": dict(sorted(subtype_counts.items())),
+        "label_counts": dict(sorted(label_counts.items())),
+        "holdout_accuracy": accuracy_score(y_test, predictions),
+    }
+
+
+def predict_payload(model, payload):
+    prediction = model.predict([payload])[0]
+    attack_type, sub_attack_type = prediction.split("/", 1)
+    probabilities = model.predict_proba([payload])[0]
+    highest_probability = float(max(probabilities))
+    return {
+        "attack_type": attack_type,
+        "sub_attack_type": sub_attack_type,
+        "confidence": highest_probability,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Train a payload attack classifier with attack subtypes."
+    )
+    parser.add_argument(
+        "--collection",
+        default=MONGO_COLLECTION,
+        help=f"MongoDB collection to use (default: {MONGO_COLLECTION})",
+    )
+    parser.add_argument(
+        "--interactive",
+        action="store_true",
+        help="enter payloads after training and get predicted attack types/subtypes",
+    )
+    args = parser.parse_args()
+
+    model, statistics = load_classifier(args.collection)
+
+    # Rebuild the holdout report for the command-line training view.
+    with MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000) as client:
+        documents = list(
+            client[MONGO_DB][args.collection].find(
+                {}, {"payload": 1, "attack_type": 1, "sub_attack_type": 1}
+            )
+        )
+    payloads = []
+    labels = []
+    for document in documents:
+        payloads.append(document["payload"])
+        labels.append(
+            f"{document['attack_type'].strip().upper()}/"
+            f"{document['sub_attack_type'].strip().upper()}"
+        )
+    x_train, x_test, y_train, y_test = train_test_split(
+        payloads, labels, test_size=0.25, random_state=42, stratify=labels
+    )
+    predictions = model.predict(x_test)
+    classes = sorted(statistics["label_counts"])
+
     print(f"Loaded {len(payloads)} MongoDB documents from {MONGO_DB}.{args.collection}.")
-    print(f"Attack types: {dict(sorted(attack_counts.items()))}")
-    print(f"Attack subtypes: {dict(sorted(subtype_counts.items()))}")
-    print(f"Attack/subtype classes: {dict(sorted(label_counts.items()))}")
+    print(f"Attack types: {statistics['attack_counts']}")
+    print(f"Attack subtypes: {statistics['subtype_counts']}")
+    print(f"Attack/subtype classes: {statistics['label_counts']}")
     print(f"Holdout accuracy: {accuracy_score(y_test, predictions):.3f}")
     print(
         classification_report(
@@ -132,11 +176,11 @@ def main():
             if payload.strip().lower() in {"quit", "exit"}:
                 break
             if payload.strip():
-                predicted = model.predict([payload])[0]
-                attack_type, sub_attack_type = predicted.split("/", 1)
+                result = predict_payload(model, payload)
                 print(
-                    f"Predicted attack: {attack_type} "
-                    f"(subtype: {sub_attack_type})"
+                    f"Predicted attack: {result['attack_type']} "
+                    f"(subtype: {result['sub_attack_type']}) "
+                    f"confidence={result['confidence']:.3f}"
                 )
 
 

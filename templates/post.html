@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }} - The Daily Note{% endblock %}
+{% block content %}
+<article class="article">
+  <p class="category">{{ post.category }}</p>
+  <h1>{{ post.title }}</h1>
+  <p class="meta">By {{ post.author }} · {{ post.date }}</p>
+  <p class="article-body">{{ post.body }}</p>
+
+  <section class="comments">
+    <h2>Comments</h2>
+    <form method="post">
+      <label for="name">Name</label>
+      <input id="name" name="name" required>
+      <label for="comment">Comment</label>
+      <textarea id="comment" name="comment" required></textarea>
+      <button type="submit">Post comment</button>
+    </form>
+    {% for comment in comments %}
+    <div class="comment">
+      <strong>{{ comment.name }}</strong>
+      <p>{{ comment.body }}</p>
+    </div>
+    {% endfor %}
+  </section>
+</article>
+{% endblock %}

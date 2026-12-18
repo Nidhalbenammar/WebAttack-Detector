@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Sign in - The Daily Note{% endblock %}
+{% block content %}
+<section class="login">
+  <h1>Sign in</h1>
+  {% if message %}<p class="notice">{{ message }}</p>{% endif %}
+  <form method="post">
+    <label for="username">Username or email</label>
+    <input id="username" name="username" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button type="submit">Sign in</button>
+  </form>
+</section>
+{% endblock %}

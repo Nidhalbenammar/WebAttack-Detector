@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{% if query %}Search: {{ query }}{% else %}Home{% endif %} - The Daily Note{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Independent stories and ideas</p>
+  <h1>{% if query %}Search results{% else %}Latest stories{% endif %}</h1>
+  {% if query %}<p>Showing results for <strong>{{ query }}</strong></p>{% endif %}
+</section>
+
+<section class="post-grid">
+  {% for post in posts %}
+  <article class="post-card">
+    <p class="category">{{ post.category }}</p>
+    <h2><a href="{{ url_for('post', slug=post.slug) }}">{{ post.title }}</a></h2>
+    <p>{{ post.summary }}</p>
+    <div class="meta">By {{ post.author }} · {{ post.date }}</div>
+  </article>
+  {% else %}
+  <p>No stories matched your search.</p>
+  {% endfor %}
+</section>
+{% endblock %}
