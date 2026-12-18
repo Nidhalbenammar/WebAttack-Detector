@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Niyama WebAttack Detector - SOC</title>
+  <style>
+    :root {
+      --bg: #070a12; --panel: rgba(15, 21, 38, .88); --line: rgba(148, 163, 184, .14);
+      --text: #edf4ff; --muted: #8291aa; --cyan: #55e7ff; --violet: #9b87f5;
+      --danger: #ff6384; --warning: #ffb86b; --success: #57e69b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      background:
+        radial-gradient(circle at 86% 8%, rgba(89, 76, 255, .16), transparent 26rem),
+        radial-gradient(circle at 12% 92%, rgba(28, 194, 255, .09), transparent 28rem),
+        var(--bg);
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .25;
+      background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: 44px 44px; mask-image: linear-gradient(to bottom, black, transparent 88%);
+    }
+    .shell { position: relative; max-width: 1500px; margin: auto; padding: 18px 24px 28px; }
+    header { height: 72px; display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 38px; height: 38px; border: 1px solid rgba(85, 231, 255, .55); border-radius: 11px;
+      display: grid; place-items: center; color: var(--cyan);
+      background: linear-gradient(135deg, rgba(85, 231, 255, .13), rgba(155, 135, 245, .11));
+      box-shadow: 0 0 26px rgba(85, 231, 255, .12);
+    }
+    .brand strong { display: block; letter-spacing: .12em; font-size: 15px; }
+    .brand span { color: var(--muted); font-size: 10px; letter-spacing: .22em; }
+    .header-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+    .status, .icon-button {
+      border: 1px solid var(--line); background: rgba(11, 16, 29, .8); color: var(--text);
+      border-radius: 8px; min-height: 38px; padding: 0 12px; display: flex; align-items: center; gap: 8px;
+      font-size: 12px;
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 12px var(--success); }
+    .icon-button { text-decoration: none; }
+    .overview { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 14px; }
+    .metric, .panel {
+      border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, .18); backdrop-filter: blur(14px);
+    }
+    .metric { min-height: 118px; padding: 16px 18px; position: relative; overflow: hidden; }
+    .metric::after { content: ""; position: absolute; right: -38px; bottom: -58px; width: 120px; height: 120px; border-radius: 50%; background: var(--glow, rgba(85,231,255,.08)); filter: blur(6px); }
+    .metric-label { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: 10px; }
+    .metric-value { margin-top: 8px; font-size: 31px; line-height: 1; font-weight: 700; }
+    .metric-foot { margin-top: 12px; color: var(--muted); font-size: 11px; }
+    .positive { color: var(--danger); } .cyan { color: var(--cyan); } .violet { color: var(--violet); } .green { color: var(--success); }
+    .grid-main { display: grid; grid-template-columns: 1.35fr 1fr .8fr; gap: 14px; }
+    .panel { min-height: 280px; padding: 16px; }
+    .panel-head { height: 38px; display: flex; align-items: flex-start; justify-content: space-between; }
+    .panel-title { font-size: 12px; text-transform: uppercase; letter-spacing: .11em; }
+    .panel-sub { color: var(--muted); font-size: 10px; margin-top: 5px; }
+    .mini { color: var(--cyan); font-size: 10px; }
+    canvas { width: 100%; height: 220px; }
+    .donut-wrap { height: 220px; display: grid; place-items: center; position: relative; }
+    .donut { width: 172px; height: 172px; border-radius: 50%; background: conic-gradient(var(--danger) 0 25%, var(--cyan) 25% 50%, var(--violet) 50% 75%, var(--warning) 75%); box-shadow: 0 0 35px rgba(155,135,245,.09); }
+    .donut::after { content: ""; position: absolute; width: 112px; height: 112px; border-radius: 50%; background: #0d1222; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+    .donut-center { position: absolute; z-index: 2; text-align: center; }
+    .donut-center strong { display: block; font-size: 24px; }
+    .donut-center span { color: var(--muted); font-size: 10px; }
+    .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 12px; margin-top: 2px; }
+    .legend-item { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; }
+    .legend-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .history { margin-top: 14px; min-height: 360px; }
+    .toolbar { display: flex; gap: 8px; align-items: center; }
+    .toolbar input, .toolbar select {
+      height: 34px; border: 1px solid var(--line); border-radius: 7px; color: var(--text);
+      background: rgba(7,10,18,.72); padding: 0 10px; font-size: 11px;
+    }
+    .toolbar input { width: 210px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; table-layout: fixed; }
+    th { color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .12em; text-align: left; padding: 10px 9px; border-bottom: 1px solid var(--line); }
+    td { font-size: 11px; padding: 11px 9px; border-bottom: 1px solid rgba(148,163,184,.09); vertical-align: middle; }
+    th:nth-child(1) { width: 16%; } th:nth-child(2) { width: 13%; } th:nth-child(3) { width: 17%; } th:nth-child(4) { width: 18%; } th:nth-child(5) { width: 21%; } th:nth-child(6) { width: 15%; }
+    .payload { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #c5d0e3; font-family: Consolas, monospace; }
+    .attack, .subtype { display: inline-block; border-radius: 5px; padding: 5px 7px; font-size: 9px; font-weight: 700; }
+    .attack { color: var(--danger); background: rgba(255,99,132,.09); border: 1px solid rgba(255,99,132,.14); }
+    .attack.benign { color: var(--success); background: rgba(87,230,155,.08); border-color: rgba(87,230,155,.14); }
+    .subtype { color: #b9c7de; background: rgba(148,163,184,.07); }
+    .confidence { display: flex; align-items: center; gap: 8px; }
+    .bar { flex: 1; height: 4px; background: rgba(148,163,184,.12); border-radius: 99px; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--violet)); border-radius: 99px; }
+    .empty { text-align: center; color: var(--muted); padding: 42px; }
+    @media (max-width: 1050px) {
+      .overview { grid-template-columns: repeat(2, 1fr); }
+      .grid-main { grid-template-columns: 1fr 1fr; }
+      .grid-main .panel:first-child { grid-column: 1 / -1; }
+    }
+    @media (max-width: 700px) {
+      .shell { padding: 10px 12px 20px; } .overview, .grid-main { grid-template-columns: 1fr; }
+      .grid-main .panel:first-child { grid-column: auto; } .toolbar { flex-wrap: wrap; } .toolbar input { width: 100%; }
+      table { min-width: 760px; } .table-scroll { overflow-x: auto; } .header-actions .status { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-mark">N</div>
+        <div><strong>NIYAMA</strong><span>WEBATTACK DETECTOR</span></div>
+      </div>
+      <div class="header-actions">
+        <div class="status"><span class="status-dot"></span><span id="systemStatus">MONITORING</span></div>
+        <a class="icon-button" href="/">TARGET</a>
+      </div>
+    </header>
+
+    <section class="overview">
+      <div class="metric" style="--glow:rgba(255,99,132,.12)">
+        <div class="metric-label">Total events</div><div class="metric-value" id="totalEvents">0</div>
+        <div class="metric-foot"><span class="cyan" id="eventsDelta">● LIVE</span> detection stream</div>
+      </div>
+      <div class="metric" style="--glow:rgba(255,99,132,.12)">
+        <div class="metric-label">Threat events</div><div class="metric-value positive" id="threatEvents">0</div>
+        <div class="metric-foot"><span class="positive">MALICIOUS</span> payload classifications</div>
+      </div>
+      <div class="metric" style="--glow:rgba(87,230,155,.10)">
+        <div class="metric-label">Average confidence</div><div class="metric-value green" id="avgConfidence">0%</div>
+        <div class="metric-foot">Model probability average</div>
+      </div>
+      <div class="metric" style="--glow:rgba(155,135,245,.11)">
+        <div class="metric-label">Subtypes detected</div><div class="metric-value violet" id="subtypeCount">0</div>
+        <div class="metric-foot">Active classification classes</div>
+      </div>
+    </section>
+
+    <section class="grid-main">
+      <div class="panel">
+        <div class="panel-head"><div><div class="panel-title">Detection timeline</div><div class="panel-sub">Events across the last 24 hours</div></div><span class="mini">REAL-TIME</span></div>
+        <canvas id="timelineCanvas"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><div class="panel-title">Attack distribution</div><div class="panel-sub">Classification share</div></div></div>
+        <div class="donut-wrap"><div class="donut" id="donut"></div><div class="donut-center"><strong id="donutTotal">0</strong><span>EVENTS</span></div></div>
+        <div class="legend" id="attackLegend"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><div class="panel-title">Threat sources</div><div class="panel-sub">Traffic origins</div></div></div>
+        <canvas id="sourceCanvas"></canvas>
+      </div>
+    </section>
+
+    <section class="panel history">
+      <div class="panel-head">
+        <div><div class="panel-title">Detection history</div><div class="panel-sub">Latest model observations</div></div>
+        <div class="toolbar">
+          <input id="searchInput" type="search" placeholder="Search payload, field, source">
+          <select id="attackFilter"><option value="">All attacks</option><option value="BENIGN">Benign</option><option value="XSS">XSS</option><option value="SQL_INJECTION">SQL Injection</option></select>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Time</th><th>Source</th><th>Attack</th><th>Subtype</th><th>Payload</th><th>Confidence</th></tr></thead>
+          <tbody id="eventRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let dashboardData = null;
+    const colors = ["#ff6384", "#55e7ff", "#9b87f5", "#ffb86b", "#57e69b", "#7aa2ff"];
+
+    function escapeHtml(value) {
+      const div = document.createElement("div");
+      div.textContent = value == null ? "" : String(value);
+      return div.innerHTML;
+    }
+
+    function drawTimeline(canvas, points) {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(rect.width, 300) * devicePixelRatio;
+      canvas.height = 220 * devicePixelRatio;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(devicePixelRatio, devicePixelRatio);
+      const w = rect.width, h = 220, left = 30, right = 10, top = 12, bottom = 28;
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(148,163,184,.12)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 5; i++) {
+        const y = top + (h - top - bottom) * i / 4;
+        ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(w-right, y); ctx.stroke();
+      }
+      const max = Math.max(...points.map(p => p.count), 1);
+      const xStep = (w-left-right) / Math.max(points.length-1, 1);
+      ctx.beginPath();
+      points.forEach((point, i) => {
+        const x = left + i*xStep;
+        const y = h-bottom - (point.count/max)*(h-top-bottom);
+        if (i === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      });
+      ctx.lineTo(w-right, h-bottom); ctx.lineTo(left, h-bottom); ctx.closePath();
+      const fill = ctx.createLinearGradient(0, top, 0, h-bottom);
+      fill.addColorStop(0, "rgba(85,231,255,.26)");
+      fill.addColorStop(1, "rgba(85,231,255,.02)");
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.beginPath();
+      points.forEach((point, i) => {
+        const x = left + i*xStep;
+        const y = h-bottom - (point.count/max)*(h-top-bottom);
+        if (i === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      });
+      ctx.strokeStyle = "#55e7ff"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#8291aa"; ctx.font = "9px Segoe UI";
+      points.forEach((point, i) => {
+        if (i % 4 === 0 || i === points.length-1) {
+          ctx.fillText(point.hour, left + i*xStep - 12, h-8);
+        }
+      });
+    }
+
+    function drawSources(canvas, counts) {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(rect.width, 250) * devicePixelRatio;
+      canvas.height = 220 * devicePixelRatio;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(devicePixelRatio, devicePixelRatio);
+      const w = rect.width, h = 220, entries = Object.entries(counts).slice(0, 7);
+      const max = Math.max(...entries.map(e => e[1]), 1);
+      ctx.font = "10px Segoe UI";
+      entries.forEach(([name, count], i) => {
+        const y = 20 + i*26;
+        ctx.fillStyle = "#8291aa";
+        ctx.fillText(name.length > 18 ? name.slice(0,18)+"..." : name, 4, y+3);
+        const x = 72, barW = w-92;
+        ctx.fillStyle = "rgba(148,163,184,.10)";
+        ctx.fillRect(x, y-7, barW, 10);
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fillRect(x, y-7, barW*(count/max), 10);
+        ctx.fillStyle = "#edf4ff";
+        ctx.fillText(String(count), w-14, y+3);
+      });
+    }
+
+    function renderDistribution(counts) {
+      const entries = Object.entries(counts);
+      const total = entries.reduce((sum, item) => sum + item[1], 0);
+      document.getElementById("donutTotal").textContent = total;
+      let position = 0;
+      const segments = entries.map((item, i) => {
+        const start = position;
+        position += total ? item[1]/total*100 : 0;
+        return `${colors[i%colors.length]} ${start}% ${position}%`;
+      });
+      document.getElementById("donut").style.background =
+        entries.length ? `conic-gradient(${segments.join(",")})` : "conic-gradient(rgba(148,163,184,.12) 0 100%)";
+      document.getElementById("attackLegend").innerHTML = entries.slice(0,8).map((item,i) =>
+        `<div class="legend-item"><span class="legend-dot" style="background:${colors[i%colors.length]}"></span>${escapeHtml(item[0])} · ${item[1]}</div>`
+      ).join("");
+    }
+
+    function formatTime(timestamp) {
+      const date = new Date(timestamp);
+      return isNaN(date) ? "UNKNOWN" : date.toLocaleString([], {month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    }
+
+    function renderTable(records) {
+      const query = document.getElementById("searchInput").value.toLowerCase();
+      const filter = document.getElementById("attackFilter").value;
+      const filtered = records.filter(record => {
+        if (filter && record.attack_type !== filter) return false;
+        const haystack = [record.source, record.field_name, record.attack_type, record.sub_attack_type, record.payload]
+          .join(" ").toLowerCase();
+        return haystack.includes(query);
+      });
+      const rows = document.getElementById("eventRows");
+      if (!filtered.length) {
+        rows.innerHTML = `<tr><td colspan="6" class="empty">No detections match this view</td></tr>`;
+        return;
+      }
+      rows.innerHTML = filtered.map(record => {
+        const confidence = Math.round((Number(record.confidence)||0)*100);
+        const attack = escapeHtml(record.attack_type || "UNKNOWN");
+        return `<tr>
+          <td>${escapeHtml(formatTime(record.timestamp))}</td>
+          <td>${escapeHtml(record.source || "unknown")}</td>
+          <td><span class="attack ${attack === "BENIGN" ? "benign" : ""}">${attack}</span></td>
+          <td><span class="subtype">${escapeHtml(record.sub_attack_type || "UNKNOWN")}</span></td>
+          <td class="payload" title="${escapeHtml(record.payload)}">${escapeHtml(record.payload || "")}</td>
+          <td><div class="confidence"><div class="bar"><i style="width:${confidence}%"></i></div><span>${confidence}%</span></div></td>
+        </tr>`;
+      }).join("");
+    }
+
+    async function refreshDashboard() {
+      try {
+        const response = await fetch("/api/dashboard?limit=300");
+        if (!response.ok) throw new Error("Dashboard API unavailable");
+        dashboardData = await response.json();
+        const summary = dashboardData.summary;
+        document.getElementById("totalEvents").textContent = summary.total.toLocaleString();
+        document.getElementById("threatEvents").textContent = summary.malicious.toLocaleString();
+        document.getElementById("avgConfidence").textContent = `${Math.round(summary.average_confidence*100)}%`;
+        document.getElementById("subtypeCount").textContent = summary.unique_subtypes.toLocaleString();
+        document.getElementById("systemStatus").textContent = "MONITORING";
+        drawTimeline(document.getElementById("timelineCanvas"), dashboardData.hourly);
+        drawSources(document.getElementById("sourceCanvas"), dashboardData.source_counts);
+        renderDistribution(dashboardData.attack_counts);
+        renderTable(dashboardData.records);
+      } catch (error) {
+        document.getElementById("systemStatus").textContent = "RECONNECTING";
+      }
+    }
+
+    document.getElementById("searchInput").addEventListener("input", () => renderTable(dashboardData?.records || []));
+    document.getElementById("attackFilter").addEventListener("change", () => renderTable(dashboardData?.records || []));
+    window.addEventListener("resize", () => {
+      if (!dashboardData) return;
+      drawTimeline(document.getElementById("timelineCanvas"), dashboardData.hourly);
+      drawSources(document.getElementById("sourceCanvas"), dashboardData.source_counts);
+    });
+    refreshDashboard();
+    setInterval(refreshDashboard, 5000);
+  </script>
+</body>
+</html>

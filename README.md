@@ -64,3 +64,10 @@ $body = @{payload="<script>alert(1)</script>"; field_name="comment"} | ConvertTo
 Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:5000/api/detect" `
   -ContentType "application/json" -Body $body
 ```
+
+## Open the Niyama SOC dashboard
+
+Start the app and open `http://127.0.0.1:5000/dashboard`. The dashboard reads
+live detections from `attacks.webattack_detections`, including attack
+distribution, subtype history, source activity, confidence, and a searchable
+event timeline. It refreshes automatically every five seconds.

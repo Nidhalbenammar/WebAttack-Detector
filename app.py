@@ -1,5 +1,6 @@
 import logging
-from datetime import datetime, timezone
+from collections import Counter
+from datetime import datetime, timedelta, timezone
 
 from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 from pymongo import MongoClient
@@ -207,7 +208,12 @@ def record_detection(payload, source, field_name, redact=False):
 
 @app.before_request
 def capture_http_values():
-    if request.endpoint in {"api_detect", "api_traffic"}:
+    if request.endpoint in {
+        "api_detect",
+        "api_traffic",
+        "dashboard",
+        "api_dashboard",
+    }:
         return
 
     for key, value in request.args.items():
@@ -392,6 +398,97 @@ def logout():
 @app.route("/about")
 def about():
     return render_template("about.html")
+
+
+@app.route("/dashboard")
+def dashboard():
+    return render_template("dashboard.html")
+
+
+@app.route("/api/dashboard")
+def api_dashboard():
+    limit = max(1, min(request.args.get("limit", 300, type=int), 1000))
+    records = list(
+        detection_collection.find(
+            {},
+            {
+                "_id": 0,
+                "timestamp": 1,
+                "source": 1,
+                "field_name": 1,
+                "payload": 1,
+                "attack_type": 1,
+                "sub_attack_type": 1,
+                "confidence": 1,
+            },
+        )
+        .sort("timestamp", -1)
+        .limit(limit)
+    )
+
+    attack_counts = Counter(
+        record.get("attack_type", "UNKNOWN") for record in records
+    )
+    subtype_counts = Counter(
+        record.get("sub_attack_type", "UNKNOWN") for record in records
+    )
+    source_counts = Counter(record.get("source", "unknown") for record in records)
+
+    malicious = sum(
+        count
+        for attack, count in attack_counts.items()
+        if attack != "BENIGN"
+    )
+    confidences = [
+        float(record["confidence"])
+        for record in records
+        if isinstance(record.get("confidence"), (int, float))
+    ]
+
+    hourly = []
+    now = datetime.now(timezone.utc)
+    for hours_ago in range(23, -1, -1):
+        start = (now - timedelta(hours=hours_ago)).replace(
+            minute=0, second=0, microsecond=0
+        )
+        end = start + timedelta(hours=1)
+        total = 0
+        for record in records:
+            try:
+                timestamp = datetime.fromisoformat(record["timestamp"])
+                if timestamp.tzinfo is None:
+                    timestamp = timestamp.replace(tzinfo=timezone.utc)
+            except (KeyError, TypeError, ValueError):
+                continue
+            if start <= timestamp < end:
+                total += 1
+        hourly.append(
+            {
+                "hour": start.strftime("%H:00"),
+                "count": total,
+            }
+        )
+
+    return jsonify(
+        {
+            "records": records,
+            "summary": {
+                "total": len(records),
+                "malicious": malicious,
+                "benign": attack_counts.get("BENIGN", 0),
+                "average_confidence": (
+                    sum(confidences) / len(confidences) if confidences else 0
+                ),
+                "unique_subtypes": len(subtype_counts),
+            },
+            "attack_counts": dict(sorted(attack_counts.items())),
+            "subtype_counts": dict(sorted(subtype_counts.items())),
+            "source_counts": dict(sorted(source_counts.items())),
+            "hourly": hourly,
+            "model": model_statistics,
+            "server_time": now.isoformat(),
+        }
+    )
 
 
 @app.route("/api/detect", methods=["POST"])
