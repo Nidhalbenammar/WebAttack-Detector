@@ -1,6 +1,14 @@
 {% extends "target/base.html" %}
-{% block title %}Page not found - The Daily Note{% endblock %}
+{% block title %}Page not found ? The Daily Note{% endblock %}
 {% block content %}
-<h1>Page not found</h1>
-<p>The story you requested does not exist.</p>
+<section class="content-wrap" style="padding-top:44px;">
+  <div class="container">
+    <div class="page-card" style="text-align:center;max-width:680px;margin:0 auto;">
+      <p class="eyebrow" style="justify-content:center">404</p>
+      <h1>Page not found</h1>
+      <p>The story or page you requested doesn't exist or may have been moved.</p>
+      <p style="margin-bottom:0"><a class="btn" href="{{ url_for('index') }}">Go back home</a></p>
+    </div>
+  </div>
+</section>
 {% endblock %}

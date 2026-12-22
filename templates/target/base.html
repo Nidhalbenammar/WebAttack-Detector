@@ -4,59 +4,70 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}The Daily Note{% endblock %}</title>
-  <style>
-    :root { --ink:#18212f; --muted:#667085; --line:#e4e7ec; --accent:#3157d5; }
-    * { box-sizing:border-box; }
-    body { margin:0; color:var(--ink); background:#f7f8fa; font-family:Georgia, "Times New Roman", serif; }
-    a { color:inherit; }
-    header { background:white; border-bottom:1px solid var(--line); }
-    nav { max-width:1050px; margin:auto; min-height:72px; display:flex; align-items:center; gap:24px; padding:0 24px; }
-    nav a { text-decoration:none; }
-    .brand { font-size:24px; font-weight:bold; margin-right:auto; }
-    .search { display:flex; gap:8px; }
-    .search input { border:1px solid #d0d5dd; border-radius:6px; padding:8px 10px; width:220px; font-family:Arial,sans-serif; }
-    main { max-width:1050px; margin:auto; padding:42px 24px 64px; }
-    .hero { border-bottom:1px solid var(--line); padding-bottom:24px; margin-bottom:28px; }
-    .eyebrow,.category { color:var(--accent); text-transform:uppercase; letter-spacing:.12em; font-size:12px; font-family:Arial,sans-serif; font-weight:bold; }
-    h1,h2,h3 { line-height:1.15; }
-    .post-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
-    .post-card { background:white; border:1px solid var(--line); border-radius:8px; padding:22px; }
-    .post-card h2 { font-size:23px; }
-    .post-card a { text-decoration:none; }
-    .post-card a:hover { color:var(--accent); }
-    .meta { color:var(--muted); font-family:Arial,sans-serif; font-size:13px; margin-top:18px; }
-    .article { max-width:760px; }
-    .article-body { font-size:19px; line-height:1.75; }
-    .comments { margin-top:42px; padding-top:24px; border-top:1px solid var(--line); }
-    label { display:block; margin:12px 0 6px; font-family:Arial,sans-serif; font-weight:bold; }
-    input,textarea { width:100%; border:1px solid #d0d5dd; border-radius:6px; padding:10px; font-family:Arial,sans-serif; }
-    textarea { min-height:110px; }
-    button { margin-top:12px; background:var(--accent); color:white; border:0; border-radius:6px; padding:10px 16px; cursor:pointer; font-weight:bold; }
-    .comment { background:white; border:1px solid var(--line); border-radius:8px; padding:16px; margin-top:12px; }
-    .notice { background:#eef2ff; border-left:4px solid var(--accent); padding:12px 16px; }
-    .login { max-width:420px; }
-    @media(max-width:800px) { nav { flex-wrap:wrap; padding:12px 20px; } .brand { width:100%; } .post-grid { grid-template-columns:1fr; } .search input { width:180px; } }
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='target/site.css') }}">
 </head>
 <body>
-  <header>
-    <nav>
-      <a class="brand" href="{{ url_for('index') }}">The Daily Note</a>
-      <a href="{{ url_for('index') }}">Stories</a>
-      <a href="{{ url_for('about') }}">About</a>
-      <a href="{{ url_for('dashboard') }}">Niyama SOC</a>
-      {% if session.get("user_id") %}
-      <span>Hi, {{ session.get("display_name") }}</span>
-      <a href="{{ url_for('logout') }}">Sign out</a>
-      {% else %}
-      <a href="{{ url_for('login') }}">Sign in</a>
-      <a href="{{ url_for('register') }}">Register</a>
-      {% endif %}
-      <form class="search" action="{{ url_for('index') }}" method="get">
-        <input name="q" value="{{ query|default('') }}" aria-label="Search" placeholder="Search">
-      </form>
-    </nav>
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">D</span>
+        <span>The Daily Note<small>Stories &amp; ideas</small></span>
+      </a>
+      <button class="mobile-toggle" id="mobileToggle" aria-label="Open menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="main-nav" id="mainNav">
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="{{ url_for('about') }}">About</a>
+        <a href="{{ url_for('dashboard') }}">Niyama SOC</a>
+      </nav>
+      <div class="nav-right" id="navRight">
+        <form class="search-form" action="{{ url_for('index') }}" method="get" role="search">
+          <input name="q" value="{{ query|default('') }}" aria-label="Search stories" placeholder="Search stories...">
+          <button class="btn-ghost" type="submit">Search</button>
+        </form>
+        {% if session.get('user_id') %}
+          <span class="nav-user">Hi, {{ session.get('display_name') }}</span>
+          <a class="btn-secondary" href="{{ url_for('logout') }}">Sign out</a>
+        {% else %}
+          <a class="btn-ghost" href="{{ url_for('login') }}">Sign in</a>
+          <a class="btn" href="{{ url_for('register') }}">Create account</a>
+        {% endif %}
+      </div>
+    </div>
   </header>
-  <main>{% block content %}{% endblock %}</main>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <div class="brand" style="margin:0"><span class="brand-mark">D</span><span>The Daily Note<small>Stories &amp; ideas</small></span></div>
+        <p>A modern publishing space for technology, work, and everyday ideas. This demo site is used as a monitored target for the Niyama WebAttack Detector.</p>
+      </div>
+      <div class="footer-links">
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="{{ url_for('about') }}">About</a>
+        <a href="{{ url_for('login') }}">Sign in</a>
+        <a href="{{ url_for('dashboard') }}">SOC Dashboard</a>
+      </div>
+    </div>
+  </footer>
+  <script>
+    (function(){
+      var btn=document.getElementById('mobileToggle'), nav=document.getElementById('mainNav'), right=document.getElementById('navRight');
+      if(!btn) return;
+      btn.addEventListener('click', function(){
+        var open = nav.classList.toggle('open');
+        right.style.display = open ? 'flex' : '';
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+    })();
+  </script>
 </body>
 </html>

@@ -3,324 +3,324 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Niyama WebAttack Detector - SOC</title>
-  <style>
-    :root {
-      --bg: #070a12; --panel: rgba(15, 21, 38, .88); --line: rgba(148, 163, 184, .14);
-      --text: #edf4ff; --muted: #8291aa; --cyan: #55e7ff; --violet: #9b87f5;
-      --danger: #ff6384; --warning: #ffb86b; --success: #57e69b;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; min-height: 100vh; color: var(--text);
-      font-family: Inter, "Segoe UI", Arial, sans-serif;
-      background:
-        radial-gradient(circle at 86% 8%, rgba(89, 76, 255, .16), transparent 26rem),
-        radial-gradient(circle at 12% 92%, rgba(28, 194, 255, .09), transparent 28rem),
-        var(--bg);
-    }
-    body::before {
-      content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .25;
-      background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
-      background-size: 44px 44px; mask-image: linear-gradient(to bottom, black, transparent 88%);
-    }
-    .shell { position: relative; max-width: 1500px; margin: auto; padding: 18px 24px 28px; }
-    header { height: 72px; display: flex; align-items: center; border-bottom: 1px solid var(--line); }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-mark {
-      width: 38px; height: 38px; border: 1px solid rgba(85, 231, 255, .55); border-radius: 11px;
-      display: grid; place-items: center; color: var(--cyan);
-      background: linear-gradient(135deg, rgba(85, 231, 255, .13), rgba(155, 135, 245, .11));
-      box-shadow: 0 0 26px rgba(85, 231, 255, .12);
-    }
-    .brand strong { display: block; letter-spacing: .12em; font-size: 15px; }
-    .brand span { color: var(--muted); font-size: 10px; letter-spacing: .22em; }
-    .header-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-    .status, .icon-button {
-      border: 1px solid var(--line); background: rgba(11, 16, 29, .8); color: var(--text);
-      border-radius: 8px; min-height: 38px; padding: 0 12px; display: flex; align-items: center; gap: 8px;
-      font-size: 12px;
-    }
-    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 12px var(--success); }
-    .icon-button { text-decoration: none; }
-    .overview { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 14px; }
-    .metric, .panel {
-      border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
-      box-shadow: 0 18px 45px rgba(0, 0, 0, .18); backdrop-filter: blur(14px);
-    }
-    .metric { min-height: 118px; padding: 16px 18px; position: relative; overflow: hidden; }
-    .metric::after { content: ""; position: absolute; right: -38px; bottom: -58px; width: 120px; height: 120px; border-radius: 50%; background: var(--glow, rgba(85,231,255,.08)); filter: blur(6px); }
-    .metric-label { color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: 10px; }
-    .metric-value { margin-top: 8px; font-size: 31px; line-height: 1; font-weight: 700; }
-    .metric-foot { margin-top: 12px; color: var(--muted); font-size: 11px; }
-    .positive { color: var(--danger); } .cyan { color: var(--cyan); } .violet { color: var(--violet); } .green { color: var(--success); }
-    .grid-main { display: grid; grid-template-columns: 1.35fr 1fr .8fr; gap: 14px; }
-    .panel { min-height: 280px; padding: 16px; }
-    .panel-head { height: 38px; display: flex; align-items: flex-start; justify-content: space-between; }
-    .panel-title { font-size: 12px; text-transform: uppercase; letter-spacing: .11em; }
-    .panel-sub { color: var(--muted); font-size: 10px; margin-top: 5px; }
-    .mini { color: var(--cyan); font-size: 10px; }
-    canvas { width: 100%; height: 220px; }
-    .donut-wrap { height: 220px; display: grid; place-items: center; position: relative; }
-    .donut { width: 172px; height: 172px; border-radius: 50%; background: conic-gradient(var(--danger) 0 25%, var(--cyan) 25% 50%, var(--violet) 50% 75%, var(--warning) 75%); box-shadow: 0 0 35px rgba(155,135,245,.09); }
-    .donut::after { content: ""; position: absolute; width: 112px; height: 112px; border-radius: 50%; background: #0d1222; left: 50%; top: 50%; transform: translate(-50%, -50%); }
-    .donut-center { position: absolute; z-index: 2; text-align: center; }
-    .donut-center strong { display: block; font-size: 24px; }
-    .donut-center span { color: var(--muted); font-size: 10px; }
-    .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 12px; margin-top: 2px; }
-    .legend-item { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; }
-    .legend-dot { width: 7px; height: 7px; border-radius: 50%; }
-    .history { margin-top: 14px; min-height: 360px; }
-    .toolbar { display: flex; gap: 8px; align-items: center; }
-    .toolbar input, .toolbar select {
-      height: 34px; border: 1px solid var(--line); border-radius: 7px; color: var(--text);
-      background: rgba(7,10,18,.72); padding: 0 10px; font-size: 11px;
-    }
-    .toolbar input { width: 210px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; table-layout: fixed; }
-    th { color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .12em; text-align: left; padding: 10px 9px; border-bottom: 1px solid var(--line); }
-    td { font-size: 11px; padding: 11px 9px; border-bottom: 1px solid rgba(148,163,184,.09); vertical-align: middle; }
-    th:nth-child(1) { width: 16%; } th:nth-child(2) { width: 13%; } th:nth-child(3) { width: 17%; } th:nth-child(4) { width: 18%; } th:nth-child(5) { width: 21%; } th:nth-child(6) { width: 15%; }
-    .payload { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #c5d0e3; font-family: Consolas, monospace; }
-    .attack, .subtype { display: inline-block; border-radius: 5px; padding: 5px 7px; font-size: 9px; font-weight: 700; }
-    .attack { color: var(--danger); background: rgba(255,99,132,.09); border: 1px solid rgba(255,99,132,.14); }
-    .attack.benign { color: var(--success); background: rgba(87,230,155,.08); border-color: rgba(87,230,155,.14); }
-    .subtype { color: #b9c7de; background: rgba(148,163,184,.07); }
-    .confidence { display: flex; align-items: center; gap: 8px; }
-    .bar { flex: 1; height: 4px; background: rgba(148,163,184,.12); border-radius: 99px; overflow: hidden; }
-    .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--violet)); border-radius: 99px; }
-    .empty { text-align: center; color: var(--muted); padding: 42px; }
-    @media (max-width: 1050px) {
-      .overview { grid-template-columns: repeat(2, 1fr); }
-      .grid-main { grid-template-columns: 1fr 1fr; }
-      .grid-main .panel:first-child { grid-column: 1 / -1; }
-    }
-    @media (max-width: 700px) {
-      .shell { padding: 10px 12px 20px; } .overview, .grid-main { grid-template-columns: 1fr; }
-      .grid-main .panel:first-child { grid-column: auto; } .toolbar { flex-wrap: wrap; } .toolbar input { width: 100%; }
-      table { min-width: 760px; } .table-scroll { overflow-x: auto; } .header-actions .status { display: none; }
-    }
-  </style>
+  <title>Niyama SOC ? WebAttack Detector</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard/dashboard.css') }}">
 </head>
 <body>
-  <div class="shell">
-    <header>
-      <div class="brand">
-        <div class="brand-mark">N</div>
-        <div><strong>NIYAMA</strong><span>WEBATTACK DETECTOR</span></div>
-      </div>
-      <div class="header-actions">
-        <div class="status"><span class="status-dot"></span><span id="systemStatus">MONITORING</span></div>
-        <a class="icon-button" href="/">TARGET</a>
-      </div>
-    </header>
-
-    <section class="overview">
-      <div class="metric" style="--glow:rgba(255,99,132,.12)">
-        <div class="metric-label">Total events</div><div class="metric-value" id="totalEvents">0</div>
-        <div class="metric-foot"><span class="cyan" id="eventsDelta">● LIVE</span> detection stream</div>
-      </div>
-      <div class="metric" style="--glow:rgba(255,99,132,.12)">
-        <div class="metric-label">Threat events</div><div class="metric-value positive" id="threatEvents">0</div>
-        <div class="metric-foot"><span class="positive">MALICIOUS</span> payload classifications</div>
-      </div>
-      <div class="metric" style="--glow:rgba(87,230,155,.10)">
-        <div class="metric-label">Average confidence</div><div class="metric-value green" id="avgConfidence">0%</div>
-        <div class="metric-foot">Model probability average</div>
-      </div>
-      <div class="metric" style="--glow:rgba(155,135,245,.11)">
-        <div class="metric-label">Subtypes detected</div><div class="metric-value violet" id="subtypeCount">0</div>
-        <div class="metric-foot">Active classification classes</div>
-      </div>
-    </section>
-
-    <section class="grid-main">
-      <div class="panel">
-        <div class="panel-head"><div><div class="panel-title">Detection timeline</div><div class="panel-sub">Events across the last 24 hours</div></div><span class="mini">REAL-TIME</span></div>
-        <canvas id="timelineCanvas"></canvas>
-      </div>
-      <div class="panel">
-        <div class="panel-head"><div><div class="panel-title">Attack distribution</div><div class="panel-sub">Classification share</div></div></div>
-        <div class="donut-wrap"><div class="donut" id="donut"></div><div class="donut-center"><strong id="donutTotal">0</strong><span>EVENTS</span></div></div>
-        <div class="legend" id="attackLegend"></div>
-      </div>
-      <div class="panel">
-        <div class="panel-head"><div><div class="panel-title">Threat sources</div><div class="panel-sub">Traffic origins</div></div></div>
-        <canvas id="sourceCanvas"></canvas>
-      </div>
-    </section>
-
-    <section class="panel history">
-      <div class="panel-head">
-        <div><div class="panel-title">Detection history</div><div class="panel-sub">Latest model observations</div></div>
-        <div class="toolbar">
-          <input id="searchInput" type="search" placeholder="Search payload, field, source">
-          <select id="attackFilter"><option value="">All attacks</option><option value="BENIGN">Benign</option><option value="XSS">XSS</option><option value="SQL_INJECTION">SQL Injection</option></select>
+  <div class="app" id="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M12 2 4 5.5V11c0 5.25 3.4 9.15 8 10 4.6-.85 8-4.75 8-10V5.5L12 2Z" stroke="currentColor" stroke-width="1.5"/><path d="m9 12 2 2 4-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
+        <div class="brand-text">
+          <strong>NIYAMA</strong>
+          <span>Security Operations</span>
+        </div>
+        <button class="sidebar-toggle" id="sidebarToggle" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 18 9 12l6-6"/></svg>
+        </button>
       </div>
-      <div class="table-scroll">
-        <table>
-          <thead><tr><th>Time</th><th>Source</th><th>Attack</th><th>Subtype</th><th>Payload</th><th>Confidence</th></tr></thead>
-          <tbody id="eventRows"></tbody>
-        </table>
+      <nav class="nav" id="mainNav">
+        <p class="nav-section">Monitoring</p>
+        <button class="nav-item active" data-page="overview"><span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></svg></span><span class="nav-label">Overview</span></button>
+        <button class="nav-item" data-page="live"><span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><span class="nav-label">Live Monitoring</span><span class="nav-badge live" id="liveBadge">LIVE</span></button>
+        <button class="nav-item" data-page="events"><span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 9v4l2.5 2.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg></span><span class="nav-label">Attack Events</span></button>
+        <p class="nav-section">Intelligence</p>
+        <button class="nav-item" data-page="analytics"><span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 3v18h18"/><path d="m7 16 4-6 4 3 5-8"/></svg></span><span class="nav-label">Attack Analytics</span></button>
+        <button class="nav-item" data-page="sources"><span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/></svg></span><span class="nav-label">Attack Sources</span></button>
+        <button class="nav-item" data-page="history"><span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 5h18M3 12h18M3 19h18"/></svg></span><span class="nav-label">Classification History</span></button>
+        <p class="nav-section">System</p>
+        <button class="nav-item" data-page="health"><span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><span class="nav-label">System Health</span></button>
+        <button class="nav-item" data-page="settings"><span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 1-2.1-.23l-.13-.13a2 2 0 0 0-2.83 0l-.31.31a2 2 0 0 0 0 2.83l.13.13a2 2 0 0 1 .23 2.1l-.09.15a2 2 0 0 1-1.74 1H2a2 2 0 0 0-2 2v.44a2 2 0 0 0 2 2h.18a2 2 0 0 1 1.74 1l.09.15a2 2 0 0 1-.23 2.1l-.13.13a2 2 0 0 0 0 2.83l.31.31a2 2 0 0 0 2.83 0l.13-.13a2 2 0 0 1 2.1-.23l.15.09a2 2 0 0 1 1 1.74V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 1 2.1.23l.13.13a2 2 0 0 0 2.83 0l.31-.31a2 2 0 0 0 0-2.83l-.13-.13a2 2 0 0 1-.23-2.1l.09-.15a2 2 0 0 1 1.74-1H22a2 2 0 0 0 2-2v-.44a2 2 0 0 0-2-2h-.18a2 2 0 0 1-1.74-1l-.09-.15a2 2 0 0 1 .23-2.1l.13-.13a2 2 0 0 0 0-2.83l-.31-.31a2 2 0 0 0-2.83 0l-.13.13a2 2 0 0 1-2.1.23l-.15-.09a2 2 0 0 1-1-1.74V4a2 2 0 0 0-2-2Z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="nav-label">Settings</span></button>
+      </nav>
+      <div class="sidebar-foot">
+        <a class="nav-item subtle-link" href="/" target="_self"><span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span><span class="nav-label">Open Target Site</span></a>
+        <div class="sidebar-meta"><span class="meta-dot ok"></span><span id="sidebarModel">Model: loading?</span></div>
       </div>
-    </section>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu" id="mobileMenu" aria-label="Open menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+          <div>
+            <div class="page-kicker">Niyama SOC Console</div>
+            <h1 class="page-title" id="pageTitle">Overview</h1>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="status-pills">
+            <div class="pill" id="pillFlask" title="Flask application"><span class="dot"></span><span class="pill-label">Flask</span><span class="pill-value" id="flaskStatusText">Checking</span></div>
+            <div class="pill" id="pillMongo" title="MongoDB connection"><span class="dot"></span><span class="pill-label">MongoDB</span><span class="pill-value" id="mongoStatusText">Checking</span></div>
+            <div class="pill" id="pillStream" title="Event stream"><span class="dot"></span><span class="pill-label">Stream</span><span class="pill-value" id="streamStatusText">Connecting</span></div>
+          </div>
+          <div class="clock-wrap">
+            <div class="clock" id="clock">--:--:--</div>
+            <div class="clock-sub" id="clockDate">---</div>
+          </div>
+          <button class="icon-btn" id="notifBtn" aria-label="Notifications" title="Notifications">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5"/><path d="M9 17a3 3 0 0 0 6 0"/></svg>
+            <span class="notif-count" id="notifCount">0</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- OVERVIEW -->
+        <section class="page active" id="page-overview">
+          <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Total requests analyzed</span><span class="kpi-icon cyan"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span></div><div class="kpi-value" id="kpiTotal">0</div><div class="kpi-foot"><span class="muted">From stored detection records</span></div></div>
+            <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Detected attacks</span><span class="kpi-icon red"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m10.29 3.86-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.71-3.14l-8-14a2 2 0 0 0-3.42 0ZM12 9v4M12 17h.01"/></svg></span></div><div class="kpi-value danger" id="kpiAttacks">0</div><div class="kpi-foot"><span class="danger-text" id="kpiAttackRate">0%</span><span class="muted">of analyzed traffic</span></div></div>
+            <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Benign requests</span><span class="kpi-icon green"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6 9 17l-5-5"/></svg></span></div><div class="kpi-value success" id="kpiBenign">0</div><div class="kpi-foot"><span class="muted">Classified as normal input</span></div></div>
+            <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">SQL Injection</span><span class="kpi-icon orange"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg></span></div><div class="kpi-value warning" id="kpiSQLi">0</div><div class="kpi-foot"><span class="muted">SQLI detections</span></div></div>
+            <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">XSS detections</span><span class="kpi-icon purple"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg></span></div><div class="kpi-value violet" id="kpiXSS">0</div><div class="kpi-foot"><span class="muted">Cross-site scripting</span></div></div>
+            <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Detection rate</span><span class="kpi-icon cyan"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg></span></div><div class="kpi-value" id="kpiRate">0%</div><div class="kpi-foot"><span class="muted">Malicious / total analyzed</span></div></div>
+            <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Recent critical events</span><span class="kpi-icon red"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span></div><div class="kpi-value danger" id="kpiCritical">0</div><div class="kpi-foot"><span class="muted">Malicious with confidence ? 90%</span></div></div>
+            <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Avg. confidence</span><span class="kpi-icon green"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg></span></div><div class="kpi-value success" id="kpiConfidence">0%</div><div class="kpi-foot"><span class="muted">Model confidence average</span></div></div>
+          </div>
+
+          <div class="panel-grid two">
+            <div class="panel">
+              <div class="panel-head">
+                <div><div class="panel-title">Attack activity</div><div class="panel-sub">Requests vs detected attacks over time</div></div>
+                <div class="panel-actions">
+                  <select id="overviewWindow" class="select">
+                    <option value="15m">Last 15 min</option>
+                    <option value="1h">Last hour</option>
+                    <option value="24h" selected>Last 24 hours</option>
+                    <option value="7d">Last 7 days</option>
+                  </select>
+                </div>
+              </div>
+              <div class="chart-wrap"><canvas id="timelineChart"></canvas></div>
+              <div class="chart-legend"><span><i class="swatch" style="--c:#5ee6a0"></i>Benign</span><span><i class="swatch" style="--c:#ff6b7a"></i>Malicious</span></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div><div class="panel-title">Attack distribution</div><div class="panel-sub">Detection mix by attack type</div></div><span class="pill-tag">Live data</span></div>
+              <div class="donut-layout">
+                <div class="donut-wrap"><div class="donut" id="attackDonut"></div><div class="donut-center"><strong id="donutTotal">0</strong><span>EVENTS</span></div></div>
+                <div class="legend-list" id="attackLegend"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-grid two">
+            <div class="panel">
+              <div class="panel-head"><div><div class="panel-title">Live event feed</div><div class="panel-sub">Most recent detection events</div></div><button class="btn-ghost" data-goto="live">Open live monitor</button></div>
+              <div class="event-feed" id="overviewFeed"><div class="empty-state">No detection events yet.</div></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div><div class="panel-title">Subtype distribution</div><div class="panel-sub">Observed attack subtypes</div></div></div>
+              <div class="chart-wrap"><canvas id="subtypeChart"></canvas></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- LIVE MONITORING -->
+        <section class="page" id="page-live">
+          <div class="page-toolbar">
+            <div><div class="section-title">Live Monitoring</div><div class="section-sub">Real-time malicious detections from the Niyama detection engine.</div></div>
+            <div class="toolbar-actions">
+              <label class="toggle"><input type="checkbox" id="liveMaliciousOnly" checked><span>Malicious only</span></label>
+              <label class="toggle"><input type="checkbox" id="soundEnabled"><span>Alert sound</span></label>
+            </div>
+          </div>
+          <div class="panel-grid two">
+            <div class="panel">
+              <div class="panel-head"><div><div class="panel-title">Live alert stream</div><div class="panel-sub">New events appear without page refresh</div></div><span class="pill-tag danger-tag" id="liveStreamState">Connecting?</span></div>
+              <div class="event-feed tall" id="liveFeed"><div class="empty-state">Waiting for events?</div></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div><div class="panel-title">Live counters</div><div class="panel-sub">Session monitoring snapshot</div></div></div>
+              <div class="stat-list">
+                <div class="stat-row"><span>Stream status</span><strong id="liveStatStream">Connecting</strong></div>
+                <div class="stat-row"><span>Last event received</span><strong id="liveStatLast">?</strong></div>
+                <div class="stat-row"><span>Alerts this session</span><strong id="liveStatAlerts">0</strong></div>
+                <div class="stat-row"><span>Total events (DB)</span><strong id="liveStatTotal">0</strong></div>
+                <div class="stat-row"><span>Malicious (DB)</span><strong id="liveStatMalicious">0</strong></div>
+              </div>
+              <div class="divider"></div>
+              <div class="panel-title small">Recent malicious alert</div>
+              <div class="alert-preview" id="lastAlertPreview"><div class="empty-state compact">No malicious alert received yet.</div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ATTACK EVENTS -->
+        <section class="page" id="page-events">
+          <div class="page-toolbar">
+            <div><div class="section-title">Attack Events</div><div class="section-sub">Search, filter, and inspect detection events stored in MongoDB.</div></div>
+          </div>
+          <div class="panel">
+            <div class="filters-bar">
+              <input id="evSearch" class="input" type="search" placeholder="Search payload, source, field, type?">
+              <select id="evType" class="select"><option value="">All attack types</option><option value="BENIGN">BENIGN</option><option value="SQL_INJECTION">SQL_INJECTION</option><option value="XSS">XSS</option></select>
+              <select id="evSubtype" class="select"><option value="">All subtypes</option></select>
+              <select id="evWindow" class="select"><option value="">All time</option><option value="15m">Last 15 min</option><option value="1h">Last hour</option><option value="24h">Last 24 hours</option><option value="7d">Last 7 days</option><option value="custom">Custom range</option></select>
+              <input id="evStart" class="input input-dt" type="datetime-local" style="display:none" title="Start">
+              <input id="evEnd" class="input input-dt" type="datetime-local" style="display:none" title="End">
+              <select id="evSort" class="select"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
+              <select id="evPageSize" class="select"><option value="15">15 / page</option><option value="25" selected>25 / page</option><option value="50">50 / page</option></select>
+              <button class="btn" id="evApply">Apply</button>
+              <button class="btn-ghost" id="evReset">Reset</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Time</th><th>Source</th><th>Method</th><th>Field / Endpoint</th><th>Attack</th><th>Subtype</th><th>Confidence</th><th>Action</th></tr></thead>
+                <tbody id="eventsTableBody"><tr><td colspan="8" class="empty-cell">Loading events?</td></tr></tbody>
+              </table>
+            </div>
+            <div class="table-footer">
+              <div class="muted" id="eventsSummary">?</div>
+              <div class="pagination">
+                <button class="btn-ghost" id="evPrev">Prev</button>
+                <span id="evPageInfo">Page 1</span>
+                <button class="btn-ghost" id="evNext">Next</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ANALYTICS -->
+        <section class="page" id="page-analytics">
+          <div class="page-toolbar">
+            <div><div class="section-title">Attack Analytics</div><div class="section-sub">Trends and distributions calculated from real stored detections.</div></div>
+            <div class="toolbar-actions">
+              <select id="analyticsWindow" class="select"><option value="15m">Last 15 min</option><option value="1h">Last hour</option><option value="24h" selected>Last 24 hours</option><option value="7d">Last 7 days</option></select>
+              <select id="analyticsType" class="select"><option value="">All categories</option><option value="BENIGN">BENIGN</option><option value="SQL_INJECTION">SQL_INJECTION</option><option value="XSS">XSS</option></select>
+            </div>
+          </div>
+          <div class="kpi-grid four">
+            <div class="kpi-card small"><div class="kpi-label">Total (filtered)</div><div class="kpi-value" id="anTotal">0</div></div>
+            <div class="kpi-card small"><div class="kpi-label">Malicious</div><div class="kpi-value danger" id="anMalicious">0</div></div>
+            <div class="kpi-card small"><div class="kpi-label">Most frequent type</div><div class="kpi-value violet" id="anTopType" style="font-size:20px">?</div></div>
+            <div class="kpi-card small"><div class="kpi-label">Most frequent subtype</div><div class="kpi-value cyan" id="anTopSubtype" style="font-size:20px">?</div></div>
+          </div>
+          <div class="panel-grid two">
+            <div class="panel"><div class="panel-head"><div><div class="panel-title">Attack trend over time</div><div class="panel-sub">Malicious vs benign by time bucket</div></div></div><div class="chart-wrap"><canvas id="anTrendChart"></canvas></div><div class="chart-legend"><span><i class="swatch" style="--c:#5ee6a0"></i>Benign</span><span><i class="swatch" style="--c:#ff6b7a"></i>Malicious</span></div></div>
+            <div class="panel"><div class="panel-head"><div><div class="panel-title">Confidence distribution</div><div class="panel-sub">Detection confidence buckets</div></div></div><div class="chart-wrap"><canvas id="anConfidenceChart"></canvas></div></div>
+          </div>
+          <div class="panel-grid two">
+            <div class="panel"><div class="panel-head"><div><div class="panel-title">Attack type breakdown</div><div class="panel-sub">By attack category</div></div></div><div class="chart-wrap"><canvas id="anTypeChart"></canvas></div></div>
+            <div class="panel"><div class="panel-head"><div><div class="panel-title">Top targeted fields / endpoints</div><div class="panel-sub">Most frequent detection field names</div></div></div><div class="chart-wrap"><canvas id="anEndpointChart"></canvas></div></div>
+          </div>
+        </section>
+
+        <!-- SOURCES -->
+        <section class="page" id="page-sources">
+          <div class="page-toolbar">
+            <div><div class="section-title">Attack Sources</div><div class="section-sub">Where detected traffic originates, based on stored source and field data.</div></div>
+            <div class="toolbar-actions"><select id="sourcesWindow" class="select"><option value="15m">Last 15 min</option><option value="1h">Last hour</option><option value="24h" selected>Last 24 hours</option><option value="7d">Last 7 days</option><option value="">All time</option></select></div>
+          </div>
+          <div class="panel-grid two">
+            <div class="panel"><div class="panel-head"><div><div class="panel-title">Events by source</div><div class="panel-sub">Request source identifiers</div></div></div><div class="chart-wrap"><canvas id="sourceBarChart"></canvas></div></div>
+            <div class="panel"><div class="panel-head"><div><div class="panel-title">Source details</div><div class="panel-sub">Volume and malicious share</div></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Source</th><th>Total</th><th>Malicious</th><th>Benign</th><th>Share</th></tr></thead><tbody id="sourcesTableBody"><tr><td colspan="5" class="empty-cell">Loading?</td></tr></tbody></table></div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><div class="panel-title">Top targeted fields</div><div class="panel-sub">Fields/endpoints receiving the most analyzed inputs</div></div></div>
+            <div class="chart-wrap"><canvas id="sourceFieldChart"></canvas></div>
+          </div>
+        </section>
+
+        <!-- HISTORY -->
+        <section class="page" id="page-history">
+          <div class="page-toolbar">
+            <div><div class="section-title">Classification History</div><div class="section-sub">Complete detection history with real model outputs.</div></div>
+            <div class="toolbar-actions">
+              <select id="historyWindow" class="select"><option value="">All time</option><option value="24h">Last 24 hours</option><option value="7d" selected>Last 7 days</option></select>
+              <select id="historyType" class="select"><option value="">All types</option><option value="BENIGN">BENIGN</option><option value="SQL_INJECTION">SQL_INJECTION</option><option value="XSS">XSS</option></select>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Timestamp</th><th>Source</th><th>Field</th><th>Attack type</th><th>Subtype</th><th>Confidence</th><th>Payload</th></tr></thead>
+                <tbody id="historyTableBody"><tr><td colspan="7" class="empty-cell">Loading?</td></tr></tbody>
+              </table>
+            </div>
+            <div class="table-footer"><div class="muted" id="historySummary">?</div><div class="pagination"><button class="btn-ghost" id="histPrev">Prev</button><span id="histPageInfo">Page 1</span><button class="btn-ghost" id="histNext">Next</button></div></div>
+          </div>
+        </section>
+
+        <!-- HEALTH -->
+        <section class="page" id="page-health">
+          <div class="page-toolbar">
+            <div><div class="section-title">System Health</div><div class="section-sub">Live status of application, databases, model, and event stream.</div></div>
+            <div class="toolbar-actions"><button class="btn" id="refreshHealth">Refresh status</button></div>
+          </div>
+          <div class="health-grid" id="healthGrid">
+            <div class="panel"><div class="empty-state">Loading health checks?</div></div>
+          </div>
+          <div class="panel" style="margin-top:16px;">
+            <div class="panel-head"><div><div class="panel-title">Runtime details</div><div class="panel-sub">Actual values reported by backend</div></div><span class="pill-tag" id="healthOverall">?</span></div>
+            <div class="stat-list" id="healthDetails"></div>
+          </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="page" id="page-settings">
+          <div class="page-toolbar">
+            <div><div class="section-title">Settings</div><div class="section-sub">Local dashboard preferences (stored in your browser).</div></div>
+          </div>
+          <div class="panel-grid two">
+            <div class="panel">
+              <div class="panel-head"><div><div class="panel-title">Notification preferences</div><div class="panel-sub">Control real-time alert behavior</div></div></div>
+              <div class="settings-list">
+                <label class="setting-row"><div><div class="setting-name">Real-time alert popups</div><div class="setting-desc">Show animated popup when a malicious event is detected.</div></div><input type="checkbox" class="switch" id="setPopups" checked></label>
+                <label class="setting-row"><div><div class="setting-name">Alert sound</div><div class="setting-desc">Play a subtle sound for malicious alerts (off by default).</div></div><input type="checkbox" class="switch" id="setSound"></label>
+                <label class="setting-row"><div><div class="setting-name">Show benign events in live feed</div><div class="setting-desc">Include BENIGN classifications in live monitoring.</div></div><input type="checkbox" class="switch" id="setShowBenign"></label>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div><div class="panel-title">Dashboard preferences</div><div class="panel-sub">Display and refresh behavior</div></div></div>
+              <div class="settings-list">
+                <label class="setting-row"><div><div class="setting-name">Auto-refresh dashboard data</div><div class="setting-desc">Periodically refresh charts and counters.</div></div><input type="checkbox" class="switch" id="setAutoRefresh" checked></label>
+                <div class="setting-row"><div><div class="setting-name">Default time window</div><div class="setting-desc">Used for overview/analytics on load.</div></div><select id="setDefaultWindow" class="select"><option value="15m">Last 15 min</option><option value="1h">Last hour</option><option value="24h" selected>Last 24 hours</option><option value="7d">Last 7 days</option></select></div>
+              </div>
+              <div class="divider"></div>
+              <div class="muted small-note">Settings are saved locally in this browser only. Detection logic and stored data are not affected.</div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
   </div>
 
-  <script>
-    let dashboardData = null;
-    const colors = ["#ff6384", "#55e7ff", "#9b87f5", "#ffb86b", "#57e69b", "#7aa2ff"];
+  <!-- Notification drawer -->
+  <div class="drawer" id="notifDrawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div><div class="panel-title">Notifications</div><div class="panel-sub">Recent malicious detection alerts</div></div>
+      <div class="drawer-actions">
+        <button class="btn-ghost small" id="markAllRead">Mark read</button>
+        <button class="btn-ghost small" id="clearNotifs">Clear</button>
+        <button class="icon-btn" id="closeDrawer" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+    </div>
+    <div class="drawer-filters">
+      <select id="notifFilter" class="select"><option value="">All types</option><option value="SQL_INJECTION">SQL_INJECTION</option><option value="XSS">XSS</option></select>
+    </div>
+    <div class="drawer-body" id="notifList"><div class="empty-state compact">No notifications yet.</div></div>
+  </div>
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
 
-    function escapeHtml(value) {
-      const div = document.createElement("div");
-      div.textContent = value == null ? "" : String(value);
-      return div.innerHTML;
-    }
+  <!-- Event detail modal -->
+  <div class="modal" id="eventModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div><div class="panel-title">Event details</div><div class="panel-sub" id="modalSubtitle">Detection record</div></div>
+        <button class="icon-btn" id="closeModal" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
 
-    function drawTimeline(canvas, points) {
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = Math.max(rect.width, 300) * devicePixelRatio;
-      canvas.height = 220 * devicePixelRatio;
-      const ctx = canvas.getContext("2d");
-      ctx.scale(devicePixelRatio, devicePixelRatio);
-      const w = rect.width, h = 220, left = 30, right = 10, top = 12, bottom = 28;
-      ctx.clearRect(0, 0, w, h);
-      ctx.strokeStyle = "rgba(148,163,184,.12)";
-      ctx.lineWidth = 1;
-      for (let i = 0; i < 5; i++) {
-        const y = top + (h - top - bottom) * i / 4;
-        ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(w-right, y); ctx.stroke();
-      }
-      const max = Math.max(...points.map(p => p.count), 1);
-      const xStep = (w-left-right) / Math.max(points.length-1, 1);
-      ctx.beginPath();
-      points.forEach((point, i) => {
-        const x = left + i*xStep;
-        const y = h-bottom - (point.count/max)*(h-top-bottom);
-        if (i === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
-      });
-      ctx.lineTo(w-right, h-bottom); ctx.lineTo(left, h-bottom); ctx.closePath();
-      const fill = ctx.createLinearGradient(0, top, 0, h-bottom);
-      fill.addColorStop(0, "rgba(85,231,255,.26)");
-      fill.addColorStop(1, "rgba(85,231,255,.02)");
-      ctx.fillStyle = fill; ctx.fill();
-      ctx.beginPath();
-      points.forEach((point, i) => {
-        const x = left + i*xStep;
-        const y = h-bottom - (point.count/max)*(h-top-bottom);
-        if (i === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
-      });
-      ctx.strokeStyle = "#55e7ff"; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = "#8291aa"; ctx.font = "9px Segoe UI";
-      points.forEach((point, i) => {
-        if (i % 4 === 0 || i === points.length-1) {
-          ctx.fillText(point.hour, left + i*xStep - 12, h-8);
-        }
-      });
-    }
+  <!-- Toast / alert container -->
+  <div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="false"></div>
 
-    function drawSources(canvas, counts) {
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = Math.max(rect.width, 250) * devicePixelRatio;
-      canvas.height = 220 * devicePixelRatio;
-      const ctx = canvas.getContext("2d");
-      ctx.scale(devicePixelRatio, devicePixelRatio);
-      const w = rect.width, h = 220, entries = Object.entries(counts).slice(0, 7);
-      const max = Math.max(...entries.map(e => e[1]), 1);
-      ctx.font = "10px Segoe UI";
-      entries.forEach(([name, count], i) => {
-        const y = 20 + i*26;
-        ctx.fillStyle = "#8291aa";
-        ctx.fillText(name.length > 18 ? name.slice(0,18)+"..." : name, 4, y+3);
-        const x = 72, barW = w-92;
-        ctx.fillStyle = "rgba(148,163,184,.10)";
-        ctx.fillRect(x, y-7, barW, 10);
-        ctx.fillStyle = colors[i % colors.length];
-        ctx.fillRect(x, y-7, barW*(count/max), 10);
-        ctx.fillStyle = "#edf4ff";
-        ctx.fillText(String(count), w-14, y+3);
-      });
-    }
-
-    function renderDistribution(counts) {
-      const entries = Object.entries(counts);
-      const total = entries.reduce((sum, item) => sum + item[1], 0);
-      document.getElementById("donutTotal").textContent = total;
-      let position = 0;
-      const segments = entries.map((item, i) => {
-        const start = position;
-        position += total ? item[1]/total*100 : 0;
-        return `${colors[i%colors.length]} ${start}% ${position}%`;
-      });
-      document.getElementById("donut").style.background =
-        entries.length ? `conic-gradient(${segments.join(",")})` : "conic-gradient(rgba(148,163,184,.12) 0 100%)";
-      document.getElementById("attackLegend").innerHTML = entries.slice(0,8).map((item,i) =>
-        `<div class="legend-item"><span class="legend-dot" style="background:${colors[i%colors.length]}"></span>${escapeHtml(item[0])} · ${item[1]}</div>`
-      ).join("");
-    }
-
-    function formatTime(timestamp) {
-      const date = new Date(timestamp);
-      return isNaN(date) ? "UNKNOWN" : date.toLocaleString([], {month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});
-    }
-
-    function renderTable(records) {
-      const query = document.getElementById("searchInput").value.toLowerCase();
-      const filter = document.getElementById("attackFilter").value;
-      const filtered = records.filter(record => {
-        if (filter && record.attack_type !== filter) return false;
-        const haystack = [record.source, record.field_name, record.attack_type, record.sub_attack_type, record.payload]
-          .join(" ").toLowerCase();
-        return haystack.includes(query);
-      });
-      const rows = document.getElementById("eventRows");
-      if (!filtered.length) {
-        rows.innerHTML = `<tr><td colspan="6" class="empty">No detections match this view</td></tr>`;
-        return;
-      }
-      rows.innerHTML = filtered.map(record => {
-        const confidence = Math.round((Number(record.confidence)||0)*100);
-        const attack = escapeHtml(record.attack_type || "UNKNOWN");
-        return `<tr>
-          <td>${escapeHtml(formatTime(record.timestamp))}</td>
-          <td>${escapeHtml(record.source || "unknown")}</td>
-          <td><span class="attack ${attack === "BENIGN" ? "benign" : ""}">${attack}</span></td>
-          <td><span class="subtype">${escapeHtml(record.sub_attack_type || "UNKNOWN")}</span></td>
-          <td class="payload" title="${escapeHtml(record.payload)}">${escapeHtml(record.payload || "")}</td>
-          <td><div class="confidence"><div class="bar"><i style="width:${confidence}%"></i></div><span>${confidence}%</span></div></td>
-        </tr>`;
-      }).join("");
-    }
-
-    async function refreshDashboard() {
-      try {
-        const response = await fetch("/api/dashboard?limit=300");
-        if (!response.ok) throw new Error("Dashboard API unavailable");
-        dashboardData = await response.json();
-        const summary = dashboardData.summary;
-        document.getElementById("totalEvents").textContent = summary.total.toLocaleString();
-        document.getElementById("threatEvents").textContent = summary.malicious.toLocaleString();
-        document.getElementById("avgConfidence").textContent = `${Math.round(summary.average_confidence*100)}%`;
-        document.getElementById("subtypeCount").textContent = summary.unique_subtypes.toLocaleString();
-        document.getElementById("systemStatus").textContent = "MONITORING";
-        drawTimeline(document.getElementById("timelineCanvas"), dashboardData.hourly);
-        drawSources(document.getElementById("sourceCanvas"), dashboardData.source_counts);
-        renderDistribution(dashboardData.attack_counts);
-        renderTable(dashboardData.records);
-      } catch (error) {
-        document.getElementById("systemStatus").textContent = "RECONNECTING";
-      }
-    }
-
-    document.getElementById("searchInput").addEventListener("input", () => renderTable(dashboardData?.records || []));
-    document.getElementById("attackFilter").addEventListener("change", () => renderTable(dashboardData?.records || []));
-    window.addEventListener("resize", () => {
-      if (!dashboardData) return;
-      drawTimeline(document.getElementById("timelineCanvas"), dashboardData.hourly);
-      drawSources(document.getElementById("sourceCanvas"), dashboardData.source_counts);
-    });
-    refreshDashboard();
-    setInterval(refreshDashboard, 5000);
-  </script>
+  <script src="{{ url_for('static', filename='dashboard/dashboard.js') }}"></script>
 </body>
 </html>

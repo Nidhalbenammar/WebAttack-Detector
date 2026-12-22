@@ -1,27 +1,66 @@
 {% extends "target/base.html" %}
-{% block title %}{{ post.title }} - The Daily Note{% endblock %}
+{% block title %}{{ post.title }} ? The Daily Note{% endblock %}
 {% block content %}
-<article class="article">
-  <p class="category">{{ post.category }}</p>
-  <h1>{{ post.title }}</h1>
-  <p class="meta">By {{ post.author }} · {{ post.published_at.strftime("%B %d, %Y") }}</p>
-  <p class="article-body">{{ post.body }}</p>
+<section class="content-wrap" style="padding-top:34px;">
+  <div class="container article-layout">
+    <article class="article">
+      <a href="{{ url_for('index') }}" style="text-decoration:none;color:#5b6d84;font-size:14px;font-weight:600;">? Back to stories</a>
+      <div style="margin-top:18px"><span class="category">{{ post.category }}</span></div>
+      <h1 class="article-title">{{ post.title }}</h1>
+      <div class="article-meta">
+        <span>By {{ post.author }}</span>
+        <span class="meta-dot"></span>
+        <span>{{ post.published_at.strftime('%B %d, %Y') }}</span>
+        <span class="meta-dot"></span>
+        <span>{{ comments|length }} comment{% if comments|length != 1 %}s{% endif %}</span>
+      </div>
+      <div class="article-body">
+        <p>{{ post.body }}</p>
+      </div>
 
-  <section class="comments">
-    <h2>Comments</h2>
-    <form method="post">
-      <label for="name">Name</label>
-      <input id="name" name="name" required>
-      <label for="comment">Comment</label>
-      <textarea id="comment" name="comment" required></textarea>
-      <button type="submit">Post comment</button>
-    </form>
-    {% for comment in comments %}
-    <div class="comment">
-      <strong>{{ comment.author_name }}</strong>
-      <p>{{ comment.body }}</p>
-    </div>
-    {% endfor %}
-  </section>
-</article>
+      <section class="comments" id="comments">
+        <h2>Comments</h2>
+        <p class="sub">Join the conversation. Share your thoughts below.</p>
+
+        <form class="comment-form" method="post" action="{{ url_for('post_detail', slug=post.slug) }}">
+          <div class="field">
+            <label for="name">Name</label>
+            <input id="name" name="name" maxlength="100" required value="{{ session.get('display_name', '') }}" placeholder="Your name">
+          </div>
+          <div class="field">
+            <label for="comment">Comment</label>
+            <textarea id="comment" name="comment" required placeholder="Write a thoughtful comment..."></textarea>
+          </div>
+          <button class="btn" type="submit">Post comment</button>
+        </form>
+
+        <div class="comment-list">
+          {% for comment in comments %}
+          <div class="comment">
+            <div class="comment-head">
+              <span class="comment-author">{{ comment.author_name }}</span>
+              <span class="comment-time">{{ comment.created_at.strftime('%B %d, %Y at %H:%M') if comment.created_at else '' }}</span>
+            </div>
+            <p>{{ comment.body }}</p>
+          </div>
+          {% else %}
+          <div class="empty-state">No comments yet. Be the first to share your thoughts.</div>
+          {% endfor %}
+        </div>
+      </section>
+    </article>
+
+    <aside class="article-aside">
+      <div class="aside-card">
+        <h3>About this article</h3>
+        <p>Published by <strong>{{ post.author }}</strong> in <strong>{{ post.category }}</strong> on {{ post.published_at.strftime('%B %d, %Y') }}.</p>
+      </div>
+      <div class="aside-card">
+        <h3>More from The Daily Note</h3>
+        <p>Discover practical stories about technology, work, and everyday life.</p>
+        <p style="margin-top:14px"><a class="btn-secondary" href="{{ url_for('index') }}">Browse all stories</a></p>
+      </div>
+    </aside>
+  </div>
+</section>
 {% endblock %}

@@ -1,22 +1,58 @@
 {% extends "target/base.html" %}
-{% block title %}{% if query %}Search: {{ query }}{% else %}Home{% endif %} - The Daily Note{% endblock %}
+{% block title %}{% if query %}Search: {{ query }} ? The Daily Note{% else %}The Daily Note ? Modern stories and ideas{% endif %}{% endblock %}
 {% block content %}
 <section class="hero">
-  <p class="eyebrow">Independent stories and ideas</p>
-  <h1>{% if query %}Search results{% else %}Latest stories{% endif %}</h1>
-  {% if query %}<p>Showing results for <strong>{{ query }}</strong></p>{% endif %}
+  <div class="container hero-split">
+    <div>
+      <p class="eyebrow">Independent stories &amp; practical ideas</p>
+      <h1>{% if query %}Search results{% else %}Thoughtful writing for curious minds.{% endif %}</h1>
+      <p>{% if query %}Showing stories matching <strong>{{ query }}</strong>.{% else %}Explore technology, work, and everyday life through clear, modern articles from The Daily Note.{% endif %}</p>
+    </div>
+    <div class="hero-card">
+      <div class="label">{% if query %}Results{% else %}On the blog{% endif %}</div>
+      <div class="stat">{{ posts|length }} {% if posts|length == 1 %}story{% else %}stories{% endif %}</div>
+      <p>{% if query %}Try another keyword to explore more articles.{% else %}Fresh perspectives on building, working, and living well.{% endif %}</p>
+    </div>
+  </div>
 </section>
 
-<section class="post-grid">
-  {% for post in posts %}
-  <article class="post-card">
-    <p class="category">{{ post.category }}</p>
-    <h2><a href="{{ url_for('post_detail', slug=post.slug) }}">{{ post.title }}</a></h2>
-    <p>{{ post.summary }}</p>
-    <div class="meta">By {{ post.author }} · {{ post.published_at.strftime("%B %d, %Y") }}</div>
-  </article>
-  {% else %}
-  <p>No stories matched your search.</p>
-  {% endfor %}
+<section class="content-wrap">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <h2>{% if query %}Results for ?{{ query }}?{% else %}Latest stories{% endif %}</h2>
+        <p>{% if query %}Articles matching your search.{% else %}Recent posts from our writers.{% endif %}</p>
+      </div>
+      {% if query %}<a class="btn-ghost" href="{{ url_for('index') }}">Clear search</a>{% endif %}
+    </div>
+
+    {% if db_error %}
+    <div class="notice error" style="margin-bottom:18px;">{{ db_error }}</div>
+    {% endif %}
+    {% if posts %}
+    <div class="post-grid">
+      {% for post in posts %}
+      <article class="post-card">
+        <div class="card-top">
+          <span class="category">{{ post.category }}</span>
+          <span class="read-time">{{ post.published_at.strftime('%b %d, %Y') }}</span>
+        </div>
+        <h2><a href="{{ url_for('post_detail', slug=post.slug) }}">{{ post.title }}</a></h2>
+        <p>{{ post.summary }}</p>
+        <div class="meta">
+          <span>By {{ post.author }}</span>
+          <span class="meta-dot"></span>
+          <span>{{ post.published_at.strftime('%B %d, %Y') }}</span>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <h3 style="margin:0 0 8px;color:#24324a">No stories found</h3>
+      <p style="margin:0">We couldn't find articles matching ?{{ query }}?. Try a different search.</p>
+    </div>
+    {% endif %}
+  </div>
 </section>
 {% endblock %}

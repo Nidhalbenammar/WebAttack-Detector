@@ -1,8 +1,15 @@
 {% extends "target/base.html" %}
-{% block title %}About - The Daily Note{% endblock %}
+{% block title %}About ? The Daily Note{% endblock %}
 {% block content %}
-<article class="article">
-  <h1>About The Daily Note</h1>
-  <p class="article-body">The Daily Note publishes thoughtful articles about technology, work, and everyday life.</p>
-</article>
+<section class="content-wrap" style="padding-top:44px;">
+  <div class="container">
+    <div class="page-card">
+      <p class="eyebrow">About us</p>
+      <h1>Stories that make everyday work and life better.</h1>
+      <p>The Daily Note is a small independent publication focused on technology, work, and thoughtful living. We publish practical guides, clear explanations, and ideas you can use.</p>
+      <p>Our goal is simple: make useful writing feel calm, readable, and human. Whether you're building software, improving a routine, or looking for a better way to collaborate, we hope you find something here worth your time.</p>
+      <p style="margin-bottom:0"><a class="btn" href="{{ url_for('index') }}">Read the latest stories</a></p>
+    </div>
+  </div>
+</section>
 {% endblock %}
